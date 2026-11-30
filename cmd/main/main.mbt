@@ -61,14 +61,23 @@ extern "js" fn fail(message : String) -> Unit =
 fn main {
   if help_requested() {
     write_stdout(
-      "Usage: csv-audit [--report] [--key=COLUMN] [FILE ...]\nWith no files, reads CSV from standard input.\n--report writes JSON statistics to standard error.\n--key checks for conflicting rows with the same column value.\nFor filenames starting with a dash, use a relative or absolute path.\n",
+      "Usage: csv-audit [--report|--inspect] [--key=COLUMN] [FILE ...]\nWith no files, reads CSV from standard input.\n--inspect writes a JSON report of all detectable issues to stdout.\n--report writes JSON statistics to standard error.\n--key checks for conflicting rows with the same column value.\nAdditional commands: --profile [FILE], --compare --key=COLUMN BEFORE AFTER, --validate RULES.csv INPUT.csv.\nFor filenames starting with a dash, use a relative or absolute path.\n",
     )
     return
   }
   let sources = []
   let count = file_count()
+  let inspect = count > 0 && input_path(0) == "--inspect"
+  let mode = if count == 0 { "" } else { input_path(0) }
+  let profile = mode == "--profile"
+  let compare = mode == "--compare"
+  let validate = mode == "--validate"
   let report = report_requested()
-  let after_report = if report { 1 } else { 0 }
+  let after_report = if report || inspect || profile || compare || validate {
+    1
+  } else {
+    0
+  }
   let key = key_at(after_report)
   let first = if key is Some(_) { after_report + 1 } else { after_report }
   if key is Some("") {
@@ -81,6 +90,18 @@ fn main {
       return
     }
   }
+  if compare && (key is None || count - first != 2) {
+    fail("Usage: --compare --key=COLUMN BEFORE AFTER")
+    return
+  }
+  if validate && (key is Some(_) || count - first != 2) {
+    fail("Usage: --validate RULES.csv INPUT.csv")
+    return
+  }
+  if profile && (key is Some(_) || count - first > 1) {
+    fail("Usage: --profile [FILE]")
+    return
+  }
   if count == first {
     sources.push(read_stdin())
   }
@@ -90,6 +111,38 @@ fn main {
       return
     }
     sources.push(source)
+  }
+  if profile {
+    match @lib.profile_csv(sources[0]) {
+      Ok(result) =>
+        write_stdout(@json.ToJson::to_json(result).stringify() + "\n")
+      Err(reason) => fail(reason)
+    }
+    return
+  }
+  if compare && key is Some(column) {
+    match @lib.compare_csv(sources[0], sources[1], column) {
+      Ok(result) =>
+        write_stdout(@json.ToJson::to_json(result).stringify() + "\n")
+      Err(reason) => fail(reason)
+    }
+    return
+  }
+  if validate {
+    match @lib.validate_csv(sources[1], input_path(first + 1), sources[0]) {
+      Ok(result) =>
+        write_stdout(@json.ToJson::to_json(result).stringify() + "\n")
+      Err(reason) => fail(reason)
+    }
+    return
+  }
+  if inspect {
+    let named = sources.mapi((i, src) => {
+      (if count == first { "<stdin>" } else { input_path(first + i) }, src)
+    })
+    let audit = @lib.inspect_sources(named, key?)
+    write_stdout(@json.ToJson::to_json(audit).stringify() + "\n")
+    return
   }
   match @lib.merge_csv_with_report(sources, key?) {
     Ok((output, statistics)) => {

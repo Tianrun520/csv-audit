@@ -1,0 +1,4 @@
+column,type,required,unique,min_length,max_length
+order_id,identifier,true,true,4,4
+store,text,true,false,,
+amount,decimal,true,false,,

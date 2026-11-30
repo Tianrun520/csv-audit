@@ -69,3 +69,16 @@ export. Shell redirection can truncate an output file before the program runs.
 
 Run `node examples/verify-cli.mjs` from the repository root to verify the
 example output, audit counts, and failure behavior.
+
+### Audit and reconciliation commands
+
+Run with `moon run --target js cmd/main --` followed by one of these commands:
+
+| Arguments | JSON output |
+| --- | --- |
+| `--inspect --key=order_id examples/store-east.csv examples/store-west.csv` | Findings in input order, with one-based logical record numbers (header is 1), file names and original locations for duplicates or conflicts. A syntax error marks the entire file with record 0. |
+| `--profile examples/store-east.csv` | Missingness, distinct counts, type hints, Unicode character lengths and up to five most frequent normalized values per column. |
+| `--compare --key=order_id examples/store-east.csv examples/store-south.csv` | Inserted, deleted and modified keys, field-level changes and schema differences. Each input must have unique, nonempty keys. |
+| `--validate examples/store-rules.csv examples/store-east.csv` | Field-level violations of required, unique, type and inclusive length constraints. |
+
+Rules accept text, identifier (ASCII digits with leading zeros permitted), integer, decimal, boolean and date (Gregorian YYYY-MM-DD). Empty fields skip type, uniqueness and length checks. A blank row is reported separately. Operational or definition errors use stderr and a nonzero exit status. Inspect and validate return detected findings as data in JSON. Reports may include source values; keep business reports local.

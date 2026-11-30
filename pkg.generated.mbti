@@ -10,7 +10,11 @@ pub fn clean_csv(String) -> Result[String, String]
 
 pub fn clean_rows(Array[Array[String]]) -> (Array[Array[String]], Int32, Int32)
 
+pub fn compare_csv(String, String, String) -> Result[Comparison, String]
+
 pub fn encode_csv(Array[Array[String]]) -> String
+
+pub fn inspect_sources(Array[(String, String)], key? : String) -> AuditReport
 
 pub fn merge_csv(Array[String]) -> Result[String, String]
 
@@ -18,9 +22,71 @@ pub fn merge_csv_with_report(Array[String], key? : String) -> Result[(String, Me
 
 pub fn parse_csv(String) -> Result[Array[Array[String]], String]
 
+pub fn profile_csv(String) -> Result[DatasetProfile, String]
+
+pub fn validate_csv(String, String, String) -> Result[AuditReport, String]
+
 // Errors
 
 // Types and methods
+#derive(@json.ToJson)
+pub(all) struct AuditReport {
+  files : Int32
+  data_records : Int32
+  checked_records : Int32
+  findings : Array[Finding]
+}
+
+#derive(@json.ToJson)
+pub(all) struct ColumnProfile {
+  name : String
+  present : Int32
+  missing : Int32
+  distinct : Int32
+  singleton_values : Int32
+  leading_zero_values : Int32
+  padded_values : Int32
+  inferred_type : String
+  min_length : Int32?
+  max_length : Int32?
+  frequent : Array[Frequency]
+}
+
+#derive(@json.ToJson)
+pub(all) struct Comparison {
+  key_column : String
+  shared_columns : Array[String]
+  added_columns : Array[String]
+  removed_columns : Array[String]
+  inserted : Array[RecordChange]
+  deleted : Array[RecordChange]
+  modified : Array[RecordChange]
+  unchanged : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct DatasetProfile {
+  records : Int32
+  blank_records : Int32
+  columns : Array[ColumnProfile]
+}
+
+#derive(@json.ToJson)
+pub(all) struct Finding {
+  kind : String
+  location : SourceLocation
+  column : String?
+  value : String?
+  previous : String?
+  origin : SourceLocation?
+}
+
+#derive(@json.ToJson)
+pub(all) struct Frequency {
+  value : String
+  count : Int32
+}
+
 #derive(@json.ToJson)
 pub(all) struct MergeReport {
   inputs : Int32
@@ -28,6 +94,27 @@ pub(all) struct MergeReport {
   blank_rows : Int32
   duplicate_rows : Int32
   output_rows : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct RecordChange {
+  key : String
+  before_record : Int32?
+  after_record : Int32?
+  changes : Array[ValueChange]
+}
+
+#derive(@json.ToJson)
+pub(all) struct SourceLocation {
+  file : String
+  record : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct ValueChange {
+  column : String
+  before : String
+  after : String
 }
 
 // Type aliases
