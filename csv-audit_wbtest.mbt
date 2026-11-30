@@ -35,3 +35,35 @@ test "malformed CSV is rejected" {
   )
   assert_eq(clean_csv("id\n\"001"), Err("Unclosed quoted field"))
 }
+
+///|
+test "merge reordered reports and reject a different schema" {
+  let first = "id,region\n001,East\n002,West\n"
+  let second = "region,id\nEast,001\nSouth,003\n"
+  assert_eq(
+    merge_csv([first, second]),
+    Ok(
+      "\"id\",\"region\"\r\n\"001\",\"East\"\r\n\"002\",\"West\"\r\n\"003\",\"South\"\r\n",
+    ),
+  )
+  assert_eq(
+    merge_csv([first, "id,cost\n003,12"]),
+    Err("Input 2: Columns differ from the first input"),
+  )
+}
+
+///|
+test "an order ID cannot silently hide conflicting values" {
+  let first = "order_id,amount\n0001,12.00\n"
+  let identical = "amount,order_id\n12.00,0001\n"
+  let changed = "amount,order_id\n13.00,0001\n"
+  match merge_csv_with_report([first, identical], key="order_id") {
+    Ok((_, report)) => assert_eq(report.duplicate_rows, 1)
+    Err(reason) => fail(reason)
+  }
+  match merge_csv_with_report([first, changed], key="order_id") {
+    Ok(_) => fail("Expected a conflict")
+    Err(reason) =>
+      assert_eq(reason, "Conflicting rows for key 0001 in Input 2: record 2")
+  }
+}

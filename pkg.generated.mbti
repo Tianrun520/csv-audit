@@ -1,6 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "local/csv-audit"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
 pub fn clean_csv(String) -> Result[String, String]
 
@@ -8,11 +12,23 @@ pub fn clean_rows(Array[Array[String]]) -> (Array[Array[String]], Int32, Int32)
 
 pub fn encode_csv(Array[Array[String]]) -> String
 
+pub fn merge_csv(Array[String]) -> Result[String, String]
+
+pub fn merge_csv_with_report(Array[String], key? : String) -> Result[(String, MergeReport), String]
+
 pub fn parse_csv(String) -> Result[Array[Array[String]], String]
 
 // Errors
 
 // Types and methods
+#derive(@json.ToJson)
+pub(all) struct MergeReport {
+  inputs : Int32
+  source_rows : Int32
+  blank_rows : Int32
+  duplicate_rows : Int32
+  output_rows : Int32
+}
 
 // Type aliases
 

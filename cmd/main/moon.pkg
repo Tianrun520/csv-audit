@@ -1,5 +1,6 @@
 import {
   "local/csv-audit" @lib,
+  "moonbitlang/core/json",
 }
 
 pkgtype(kind: "executable")
