@@ -19,6 +19,10 @@ extern "js" fn option_like(index : Int32) -> Bool =
   #| index => process.argv[index + 2].startsWith("-")
 
 ///|
+extern "js" fn input_path(index : Int32) -> String =
+  #| index => process.argv[index + 2]
+
+///|
 extern "js" fn key_at(index : Int32) -> String? =
   #| index => {
   #|   const value = process.argv[index + 2];
@@ -82,7 +86,7 @@ fn main {
   }
   for index = first; index < count; index = index + 1 {
     guard read_input(index) is Some(source) else {
-      fail("Cannot read input file \{index - first + 1}")
+      fail("Cannot read input file \{index - first + 1}: \{input_path(index)}")
       return
     }
     sources.push(source)

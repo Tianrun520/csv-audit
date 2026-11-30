@@ -42,3 +42,11 @@ test("a conflicting business key exits without a partial export", () => {
   assert.equal(stdout, "");
   assert.match(stderr, /001/);
 });
+
+test("identifies unreadable files without writing a partial export", () => {
+  const path = "examples/missing-store.csv";
+  const { status, stdout, stderr } = run(["examples/store-east.csv", path]);
+  assert.equal(status, 1, stderr);
+  assert.equal(stdout, "");
+  assert.ok(stderr.includes(`Cannot read input file 2: ${path}`), stderr);
+});
