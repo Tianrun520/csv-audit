@@ -11,6 +11,14 @@ extern "js" fn report_requested() -> Bool =
   #| () => process.argv[2] === "--report"
 
 ///|
+extern "js" fn help_requested() -> Bool =
+  #| () => process.argv.length === 3 && ["--help", "-h"].includes(process.argv[2])
+
+///|
+extern "js" fn option_like(index : Int32) -> Bool =
+  #| index => process.argv[index + 2].startsWith("-")
+
+///|
 extern "js" fn key_at(index : Int32) -> String? =
   #| index => {
   #|   const value = process.argv[index + 2];
@@ -47,12 +55,28 @@ extern "js" fn fail(message : String) -> Unit =
 
 ///|
 fn main {
+  if help_requested() {
+    write_stdout(
+      "Usage: csv-audit [--report] [--key=COLUMN] [FILE ...]\nWith no files, reads CSV from standard input.\n--report writes JSON statistics to standard error.\n--key checks for conflicting rows with the same column value.\nFor filenames starting with a dash, use a relative or absolute path.\n",
+    )
+    return
+  }
   let sources = []
   let count = file_count()
   let report = report_requested()
   let after_report = if report { 1 } else { 0 }
   let key = key_at(after_report)
   let first = if key is Some(_) { after_report + 1 } else { after_report }
+  if key is Some("") {
+    fail("--key requires a column name")
+    return
+  }
+  for index = first; index < count; index = index + 1 {
+    if option_like(index) {
+      fail("Unexpected option. Run with --help to see usage.")
+      return
+    }
+  }
   if count == first {
     sources.push(read_stdin())
   }
