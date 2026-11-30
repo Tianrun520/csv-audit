@@ -1,0 +1,5 @@
+import {
+  "local/csv-audit" @lib,
+}
+
+pkgtype(kind: "executable")
