@@ -53,3 +53,19 @@ With `--key=order_id`, each data row needs an order ID. If the same ID has
 different values across reports, the tool identifies the conflicting record
 and exits before writing any CSV output. Omit `--key` to remove only exact
 duplicate rows without checking for conflicting IDs.
+
+### Review and recover from errors
+
+Run `moon run --target js cmd/main -- --help` for allowed arguments.
+For a production batch, redirect CSV output to a new file and put the report
+in a separate JSON file. Check the exit status before replacing an existing
+export. Shell redirection can truncate an output file before the program runs.
+
+- If an input cannot be read, check the reported filename and quote paths with spaces.
+- If headers differ, correct missing or duplicate names at the source and export
+  again. Files can use the same names in a different order.
+- If a business key conflicts, find the source records, resolve the discrepancy,
+  and rerun the batch.
+
+Run `node examples/verify-cli.mjs` from the repository root to verify the
+example output, audit counts, and failure behavior.
